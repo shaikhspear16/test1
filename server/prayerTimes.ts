@@ -22,23 +22,6 @@ function formatTime(raw: string): string {
   return raw.replace(/(am|pm)$/i, (m) => ` ${m.toUpperCase()}`).replace(/\s+/g, ' ').trim();
 }
 
-function addMinutes(timeStr: string, minutes: number): string {
-  const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return timeStr;
-  let [, hourStr, minStr, period] = match;
-  let hour = parseInt(hourStr, 10);
-  let min = parseInt(minStr, 10);
-  if (period.toUpperCase() === "PM" && hour !== 12) hour += 12;
-  if (period.toUpperCase() === "AM" && hour === 12) hour = 0;
-  const totalMin = hour * 60 + min + minutes;
-  let newHour = Math.floor(totalMin / 60) % 24;
-  const newMin = totalMin % 60;
-  const newPeriod = newHour >= 12 ? "PM" : "AM";
-  if (newHour === 0) newHour = 12;
-  else if (newHour > 12) newHour -= 12;
-  return `${newHour}:${String(newMin).padStart(2, '0')} ${newPeriod}`;
-}
-
 async function fetchFromApi() {
   const today = chicagoDate();
   const end = new Date(Date.parse(`${today}T12:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
@@ -64,14 +47,11 @@ async function fetchFromApi() {
     { name: "Isha", adhan: formatTime(adhans.isha), iqamah: formatTime(iqamas.isha) },
   ];
 
-  if (iqamas.jummah1) {
-    const adhan1 = formatTime(iqamas.jummah1);
-    prayers.push({ name: "Jumu'ah 1", adhan: adhan1, iqamah: addMinutes(adhan1, 30) });
-  }
-  if (iqamas.jummah2) {
-    const adhan2 = formatTime(iqamas.jummah2);
-    prayers.push({ name: "Jumu'ah 2", adhan: adhan2, iqamah: addMinutes(adhan2, 30) });
-  }
+  // GIC's confirmed Friday schedule overrides Masjidal's Jumu'ah entries.
+  prayers.push(
+    { name: "Jumu'ah 1", adhan: "1:30 PM", iqamah: "2:00 PM" },
+    { name: "Jumu'ah 2", adhan: "2:30 PM", iqamah: "3:00 PM" },
+  );
 
   return { prayers, schedule, date: today };
 }

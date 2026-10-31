@@ -14,3 +14,9 @@ Masjidal silently ignores unrecognized range parameters and returns only today's
 **Why:** A successful HTTP response does not establish that the requested date range was honored.
 
 **How to apply:** Verify returned dates and day count whenever changing the upstream query; use the mosque's America/Chicago calendar date, not the server or visitor timezone.
+
+GIC's directly supplied Jumu'ah schedule takes precedence over the upstream Masjidal Friday entries.
+
+**Why:** On 2026-10-31 the user explicitly corrected both adhan and iqamah times; the upstream entries did not match those supplied times.
+
+**How to apply:** Do not restore API-derived Friday times without confirming the upstream schedule now agrees with GIC. Daily prayers remain API-driven.
