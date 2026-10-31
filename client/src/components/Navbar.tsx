@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Heart, Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IqamaChangeNotice } from "@/components/IqamaChangeNotice";
 import logo from "@assets/GIC_Logo_Brown_1768797787406.webp";
 
 const navLinks = [
@@ -27,6 +28,8 @@ export function Navbar() {
   const [location] = useLocation();
 
   return (
+    <>
+    <IqamaChangeNotice />
     <nav className="sticky top-0 z-50">
       <div className="bg-background/80 backdrop-blur-md border-b border-border/50">
         <div className="max-w-7xl mx-auto container px-4 h-20 flex items-center justify-between">
@@ -151,5 +154,6 @@ export function Navbar() {
         </div>
       </div>
     </nav>
+    </>
   );
 }

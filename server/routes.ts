@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 import { insertEventSchema, insertSmsConsentSchema, insertNewsletterSignupSchema } from "@shared/schema";
-import { getPrayerTimes, startPrayerTimesRefresh } from "./prayerTimes";
+import { getPrayerTimes, getPrayerTimeChanges, startPrayerTimesRefresh } from "./prayerTimes";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { setupAuth, isAuthenticated, getUserEmail } from "./replitAuth";
 import { insertAdminAllowlistSchema } from "@shared/schema";
@@ -170,6 +170,16 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error removing from allowlist:", error);
       res.status(500).json({ message: "Failed to remove admin" });
+    }
+  });
+
+  app.get("/api/prayer-time-changes", async (_req, res) => {
+    try {
+      res.set("Cache-Control", "no-store");
+      res.json(await getPrayerTimeChanges());
+    } catch (error) {
+      console.error("Error fetching iqama changes:", error);
+      res.status(503).json({ message: "Prayer time change schedule unavailable" });
     }
   });
 
