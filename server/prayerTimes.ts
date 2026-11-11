@@ -64,11 +64,14 @@ async function fetchFromApi() {
     { name: "Isha", adhan: formatTime(adhans.isha), iqamah: formatTime(iqamas.isha) },
   ];
 
-  // GIC's confirmed Friday schedule takes precedence over upstream entries.
-  prayers.push(
-    { name: "Jumu'ah 1", adhan: "1:00 PM", iqamah: "1:30 PM" },
-    { name: "Jumu'ah 2", adhan: "2:00 PM", iqamah: "2:30 PM" },
-  );
+  if (iqamas.jummah1) {
+    const adhan1 = formatTime(iqamas.jummah1);
+    prayers.push({ name: "Jumu'ah 1", adhan: adhan1, iqamah: addMinutes(adhan1, 30) });
+  }
+  if (iqamas.jummah2) {
+    const adhan2 = formatTime(iqamas.jummah2);
+    prayers.push({ name: "Jumu'ah 2", adhan: adhan2, iqamah: addMinutes(adhan2, 30) });
+  }
 
   return { prayers, schedule, date: today };
 }
