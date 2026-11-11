@@ -17,18 +17,6 @@ type PrayerTimeChangesResponse = {
   changes: ChangeDate[];
 };
 
-async function getPrayerTimeChanges(): Promise<PrayerTimeChangesResponse> {
-  const response = await fetch("/api/prayer-time-changes", {
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error("Unable to load prayer time changes");
-  }
-
-  return response.json();
-}
-
 function formatChangeDate(change: ChangeDate) {
   if (change.daysUntil === 1) return "tomorrow";
 
@@ -42,16 +30,15 @@ function formatChangeDate(change: ChangeDate) {
 }
 
 export function IqamaChangeNotice() {
-  const { data } = useQuery({
+  const { data, isError } = useQuery<PrayerTimeChangesResponse>({
     queryKey: ["/api/prayer-time-changes"],
-    queryFn: getPrayerTimeChanges,
-    refetchInterval: 5 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    retry: 1,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnReconnect: false,
   });
-
-  const changes = data?.changes?.filter((change) => change.prayers.length > 0);
-  if (!changes?.length) return null;
+  const changes = isError ? [] : data?.changes.filter(change => change.prayers.length > 0) ?? [];
+  if (!changes.length && !isError) return null;
 
   return (
     <section
@@ -65,6 +52,7 @@ export function IqamaChangeNotice() {
           className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
         />
         <div className="min-w-0 flex-1 space-y-1.5">
+          {isError && <p className="text-xs sm:text-sm">Upcoming iqamah changes are unavailable. Please check again later.</p>}
           {changes.map((change) => (
             <div
               key={change.date}

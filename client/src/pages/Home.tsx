@@ -93,20 +93,17 @@ export default function Home() {
     }
   }, []);
 
-  const { data: prayerData } = useQuery<{ daily: PrayerTime[]; jummah: PrayerTime[] }>({
+  const prayerQuery = useQuery<PrayerTime[]>({
     queryKey: ["/api/prayer-times"],
-    queryFn: async () => {
-      const res = await fetch("/api/prayer-times");
-      if (!res.ok) throw new Error("Failed to fetch prayer times");
-      const all: PrayerTime[] = await res.json();
-      return {
-        daily: all.filter((p) => !p.name.includes("Jumu'ah")),
-        jummah: all.filter((p) => p.name.includes("Jumu'ah")),
-      };
-    },
-    staleTime: 60 * 60 * 1000,
-    refetchInterval: 60 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnReconnect: false,
   });
+  const prayerData = !prayerQuery.isError && prayerQuery.data ? {
+    daily: prayerQuery.data.filter(p => !p.name.includes("Jumu'ah")),
+    jummah: prayerQuery.data.filter(p => p.name.includes("Jumu'ah")),
+  } : undefined;
 
   const { data: dbEvents } = useQuery({
     queryKey: ["/api/events"],
@@ -211,7 +208,9 @@ export default function Home() {
                           </>
                         ) : (
                           <div className="flex justify-center py-4">
-                            <p className="text-sm text-muted-foreground">Loading prayer times...</p>
+                            <p role="status" className="text-sm text-muted-foreground">
+                              {prayerQuery.isError ? "Prayer times are unavailable." : "Loading prayer times..."}
+                            </p>
                           </div>
                         )}
                       </div>

@@ -5,10 +5,16 @@ export function chicagoDate(now = new Date()): string {
 }
 
 export function dateKey(date: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
-  const parsed = new Date(`${date} UTC`);
-  if (!Number.isFinite(parsed.getTime())) throw new Error("Invalid Masjidal schedule date");
-  return parsed.toISOString().slice(0, 10);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const english = date.match(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), ([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/);
+  const key = english
+    ? `${english[3]}-${String(months.indexOf(english[1]) + 1).padStart(2, "0")}-${english[2].padStart(2, "0")}`
+    : date;
+  const parsed = new Date(`${key}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== key) {
+    throw new Error("Invalid Masjidal schedule date");
+  }
+  return key;
 }
 
 function normalizedTime(raw?: string): string | null {

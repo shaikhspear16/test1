@@ -1,8 +1,17 @@
-import { pgTable, text, varchar, serial, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, timestamp, date, jsonb } from "drizzle-orm/pg-core";
+import type { CachedSchedule } from "./prayerSchedule";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export * from "./models/auth";
+
+export const prayerScheduleCache = pgTable("prayer_schedule_cache", {
+  cacheKey: text("cache_key").primaryKey(),
+  schedule: jsonb("schedule").$type<CachedSchedule>(),
+  refreshDate: date("refresh_date"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+  retryAfter: timestamp("retry_after", { withTimezone: true }),
+});
 
 export const adminAllowlist = pgTable("admin_allowlist", {
   id: serial("id").primaryKey(),

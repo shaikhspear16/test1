@@ -9,6 +9,7 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
+    "test:prayers": "tsx --test server/iqamaChanges.test.ts server/masjidal.test.ts server/prayerScheduleService.test.ts",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {

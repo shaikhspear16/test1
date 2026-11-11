@@ -1,1 +1,2 @@
 - [Prayer notice reference](prayer-notice-reference.md) — reference behavior and Masjidal range-query caveat.
+- [Prayer failure alerts](prayer-failure-alerts.md) — use Replit’s default monitoring alerts, not a custom email service.

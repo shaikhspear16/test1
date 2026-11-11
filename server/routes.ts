@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 import { insertEventSchema, insertSmsConsentSchema, insertNewsletterSignupSchema } from "@shared/schema";
-import { getPrayerTimes, getPrayerTimeChanges, startPrayerTimesRefresh } from "./prayerTimes";
+import { getPrayerTimes, getPrayerTimeChanges } from "./prayerTimes";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { setupAuth, isAuthenticated, getUserEmail } from "./replitAuth";
 import { insertAdminAllowlistSchema } from "@shared/schema";
@@ -111,8 +111,6 @@ export async function registerRoutes(
     );
   });
 
-  startPrayerTimesRefresh();
-
   await setupAuth(app);
   await seedAllowlist();
 
@@ -174,22 +172,28 @@ export async function registerRoutes(
   });
 
   app.get("/api/prayer-time-changes", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
     try {
-      res.set("Cache-Control", "no-store");
-      res.json(await getPrayerTimeChanges());
+      const result = await getPrayerTimeChanges();
+      res.set("X-Prayer-Schedule-Stale", "false");
+      res.set("X-Prayer-Schedule-Date", result.date);
+      if (result.fetchedAt) res.set("X-Prayer-Schedule-Fetched-At", result.fetchedAt.toISOString());
+      res.json(result.body);
     } catch (error) {
-      console.error("Error fetching iqama changes:", error);
       res.status(503).json({ message: "Prayer time change schedule unavailable" });
     }
   });
 
   app.get("/api/prayer-times", async (req, res) => {
+    res.set("Cache-Control", "no-store");
     try {
-      const prayers = await getPrayerTimes();
-      res.json(prayers);
+      const result = await getPrayerTimes();
+      res.set("X-Prayer-Schedule-Stale", "false");
+      res.set("X-Prayer-Schedule-Date", result.date);
+      if (result.fetchedAt) res.set("X-Prayer-Schedule-Fetched-At", result.fetchedAt.toISOString());
+      res.json(result.body);
     } catch (error) {
-      console.error("Error fetching prayer times:", error);
-      res.status(500).json({ message: "Failed to fetch prayer times" });
+      res.status(503).json({ message: "Today's prayer times are unavailable" });
     }
   });
 
