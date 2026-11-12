@@ -44,7 +44,7 @@ export function Navbar() {
           </div>
 
           {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium">
+          <div className="hidden xl:flex items-center gap-8 text-sm font-medium">
             {navLinks.map((link) =>
               link.children ? (
                 <div key={link.href} className="relative group">
@@ -94,7 +94,7 @@ export function Navbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="xl:hidden"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             >
@@ -105,7 +105,7 @@ export function Navbar() {
 
         {/* Mobile nav */}
         <div
-          className={`md:hidden overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out grid ${isMenuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+          className={`xl:hidden overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out grid ${isMenuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
         >
           <div className="min-h-0 overflow-hidden">
             <div className="bg-background border-b border-border/50 px-4 py-6 max-w-7xl mx-auto container flex flex-col gap-4 text-lg font-medium">
