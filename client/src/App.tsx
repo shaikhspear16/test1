@@ -9,7 +9,6 @@ import Home from "@/pages/Home";
 
 const Services = lazy(() => import("@/pages/Services"));
 const Donate = lazy(() => import("@/pages/Donate"));
-const StockDonations = lazy(() => import("@/pages/StockDonations"));
 const Education = lazy(() => import("@/pages/Education"));
 const Calendar = lazy(() => import("@/pages/Calendar"));
 const SandboxCalendar = lazy(() => import("@/pages/SandboxCalendar"));
@@ -34,7 +33,6 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/donate" component={Donate} />
-        <Route path="/stock-donations" component={StockDonations} />
         <Route path="/education" component={Education} />
         <Route path="/calendar" component={Calendar} />
         <Route path="/sandbox/calendar" component={SandboxCalendar} />

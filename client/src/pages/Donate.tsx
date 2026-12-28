@@ -12,10 +12,8 @@ import {
   Youtube,
   Phone,
   DollarSign,
-  Smartphone,
-  TrendingUp
+  Smartphone
 } from "lucide-react";
-import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -68,14 +66,6 @@ const DONATION_METHODS = [
       { label: "Address", value: "7275 Co Rd 110 Round Rock, TX 78665" }
     ],
     color: "bg-green-50 text-green-600"
-  },
-  {
-    title: "Stock",
-    description: "Give stocks, mutual funds, or ETFs from your brokerage account.",
-    icon: TrendingUp,
-    actionText: "How to Donate Stock",
-    internalLink: "/stock-donations",
-    color: "bg-amber-50 text-amber-700"
   }
 ];
 
@@ -152,16 +142,6 @@ export default function Donate() {
                           <a href={method.link} target="_blank" rel="noopener noreferrer">
                             {method.actionText} <ChevronRight className="ml-2 h-4 w-4" />
                           </a>
-                        </Button>
-                      )}
-                      {method.internalLink && (
-                        <Button
-                          asChild
-                          className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg"
-                        >
-                          <Link href={method.internalLink}>
-                            {method.actionText} <ChevronRight className="ml-2 h-4 w-4" />
-                          </Link>
                         </Button>
                       )}
                     </CardContent>
