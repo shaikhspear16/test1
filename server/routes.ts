@@ -422,7 +422,8 @@ export async function registerRoutes(
       if (!Array.isArray(seedEvents)) {
         return res.status(400).json({ message: "events array required" });
       }
-      for (const ev of seedEvents) {
+      // Each new event lands on top, so insert last-first to keep the given order.
+      for (const ev of [...seedEvents].reverse()) {
         await storage.createEvent({
           title: ev.title || null,
           description: ev.description || null,

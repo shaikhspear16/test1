@@ -30,7 +30,11 @@ export class DatabaseStorage implements IStorage {
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
     const [event] = await db
       .insert(events)
-      .values(insertEvent)
+      // New events go to the top of the list.
+      .values({
+        ...insertEvent,
+        displayOrder: sql`(select coalesce(min(${events.displayOrder}), 1) - 1 from ${events})`,
+      })
       .returning();
     return event;
   }

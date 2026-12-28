@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, Trash2, Edit, X, Upload, LogOut, Shield, ArrowUp, ArrowDown, UserPlus, Users } from "lucide-react";
+import { Loader2, Plus, Trash2, X, Upload, LogOut, Shield, UserPlus, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Event } from "@shared/schema";
+import { SortableEventList } from "@/components/SortableEventList";
 
 interface AllowlistEntry {
   id: number;
@@ -192,20 +193,16 @@ export default function Admin() {
       if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
       return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/events"] });
-    },
     onError: (error: Error) => {
       toast({ title: "Failed to reorder events", description: error.message, variant: "destructive" });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["/api/events"] }),
   });
 
-  const moveEvent = (index: number, direction: "up" | "down") => {
-    if (!events) return;
-    const newIndex = direction === "up" ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= events.length) return;
-    const reordered = [...events];
-    [reordered[index], reordered[newIndex]] = [reordered[newIndex], reordered[index]];
+  const handleReorder = async (reordered: Event[]) => {
+    await queryClient.cancelQueries({ queryKey: ["/api/events"] });
+    // Show the new order immediately; a failed save refetches the real one.
+    queryClient.setQueryData(["/api/events"], reordered);
     reorderMutation.mutate(reordered.map((e) => e.id));
   };
 
@@ -224,6 +221,7 @@ export default function Admin() {
   };
 
   const openEditDialog = (event: Event) => {
+    resetForm();
     setEditingEvent(event);
     setFormData({
       title: event.title || "",
@@ -239,12 +237,14 @@ export default function Admin() {
     const file = e.target.files?.[0];
     if (file) {
       setImageFile(file);
+      setUploadedObjectPath(null);
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
       };
       reader.readAsDataURL(file);
     }
+    e.target.value = "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -267,11 +267,8 @@ export default function Admin() {
       return;
     }
 
-    const data: Record<string, any> = {};
-    if (formData.title) data.title = formData.title;
-    if (formData.description) data.description = formData.description;
-    if (formData.registrationLink) data.registrationLink = formData.registrationLink;
-    if (formData.registrationLink && formData.registrationLinkText) data.registrationLinkText = formData.registrationLinkText;
+    // Send every field, including blanks, so an edit can clear a value.
+    const data: Record<string, any> = { ...formData };
 
     if (editingEvent) {
       if (imageUrl && imageUrl !== editingEvent.imageUrl) {
@@ -391,7 +388,7 @@ export default function Admin() {
 
           <div className="mb-6">
               <div className="flex justify-end mb-6">
-                <Button data-testid="button-add-event" onClick={openCreateDialog} className="rounded-full bg-primary">
+                <Button data-testid="button-add-event" onClick={openCreateDialog} className="w-full sm:w-auto min-h-11 rounded-full bg-primary">
                   <Plus className="mr-2 h-4 w-4" /> Add Event
                 </Button>
               </div>
@@ -401,78 +398,18 @@ export default function Admin() {
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               ) : events && events.length > 0 ? (
-                <div className="space-y-3">
-                  {events.map((event, index) => (
-                    <Card key={event.id} className="overflow-hidden">
-                      <CardContent className="flex items-center gap-4 p-4">
-                        <div className="flex flex-col gap-1 shrink-0">
-                          <Button
-                            data-testid={`button-move-up-${event.id}`}
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                            onClick={() => moveEvent(index, "up")}
-                            disabled={index === 0 || reorderMutation.isPending}
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            data-testid={`button-move-down-${event.id}`}
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                            onClick={() => moveEvent(index, "down")}
-                            disabled={index === events.length - 1 || reorderMutation.isPending}
-                          >
-                            <ArrowDown className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <div className="h-20 w-16 rounded-md overflow-hidden shrink-0">
-                          <img
-                            src={event.imageUrl}
-                            alt={event.title || "Event"}
-                            className="w-full h-full object-cover"
-                            width={64}
-                            height={80}
-                            loading="lazy"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold truncate">{event.title || "Untitled Event"}</h3>
-                          {event.description && (
-                            <p className="text-sm text-muted-foreground line-clamp-1">{event.description}</p>
-                          )}
-                          {event.registrationLink && (
-                            <p className="text-xs text-primary truncate mt-1">{event.registrationLink}</p>
-                          )}
-                        </div>
-                        <div className="flex gap-2 shrink-0">
-                          <Button
-                            data-testid={`button-edit-event-${event.id}`}
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditDialog(event)}
-                          >
-                            <Edit className="mr-1 h-3 w-3" /> Edit
-                          </Button>
-                          <Button
-                            data-testid={`button-delete-event-${event.id}`}
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => {
-                              if (confirm("Are you sure you want to delete this event?")) {
-                                deleteMutation.mutate(event.id);
-                              }
-                            }}
-                            disabled={deleteMutation.isPending}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                <SortableEventList
+                  events={events}
+                  onReorder={handleReorder}
+                  reorderDisabled={reorderMutation.isPending}
+                  onEdit={openEditDialog}
+                  onDelete={(id) => {
+                    if (confirm("Are you sure you want to delete this event?")) {
+                      deleteMutation.mutate(id);
+                    }
+                  }}
+                  deleteDisabled={deleteMutation.isPending}
+                />
               ) : (
                 <Card className="p-12 text-center">
                   <p className="text-muted-foreground mb-4">No events yet. Create your first event!</p>
@@ -494,7 +431,7 @@ export default function Admin() {
                   Only emails on this list can access the admin panel. Admins sign in with the Google account matching their listed email.
                 </p>
                 <form
-                  className="flex gap-2 mb-6"
+                  className="flex flex-col sm:flex-row gap-2 mb-6"
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (newAdminEmail.trim()) {
@@ -505,6 +442,7 @@ export default function Admin() {
                   <Input
                     data-testid="input-new-admin-email"
                     type="email"
+                    className="h-11 sm:h-9"
                     placeholder="admin@example.com"
                     value={newAdminEmail}
                     onChange={(e) => setNewAdminEmail(e.target.value)}
@@ -513,7 +451,7 @@ export default function Admin() {
                   <Button
                     data-testid="button-add-admin"
                     type="submit"
-                    className="rounded-full bg-primary shrink-0"
+                    className="min-h-11 sm:min-h-9 rounded-full bg-primary shrink-0"
                     disabled={addAdminMutation.isPending}
                   >
                     {addAdminMutation.isPending ? (
@@ -546,7 +484,8 @@ export default function Admin() {
                           data-testid={`button-remove-admin-${entry.id}`}
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive shrink-0"
+                          aria-label={`Remove ${entry.email}`}
+                          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 text-destructive hover:text-destructive shrink-0"
                           disabled={
                             entry.email === user?.email ||
                             (allowlist?.length ?? 0) <= 1 ||
@@ -570,8 +509,8 @@ export default function Admin() {
         </div>
       </main>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-lg">
+      <Dialog open={isDialogOpen} onOpenChange={(open) => (open ? setIsDialogOpen(true) : resetForm())}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-lg p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>{editingEvent ? "Edit Event" : "Add New Event"}</DialogTitle>
           </DialogHeader>
@@ -579,41 +518,47 @@ export default function Admin() {
             <div>
               <Label htmlFor="image">Event Image {!editingEvent && <span className="text-destructive">*</span>}</Label>
               <div className="mt-2">
-                {imagePreview ? (
-                  <div className="relative">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="w-full h-48 object-cover rounded-lg"
-                      width={400}
-                      height={192}
-                    />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      className="absolute top-2 right-2"
-                      onClick={() => {
-                        setImageFile(null);
-                        setImagePreview(editingEvent?.imageUrl || null);
-                      }}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                    <span className="text-sm text-muted-foreground">Click to upload image</span>
+                {imagePreview && (
+                  <img
+                    src={imagePreview}
+                    alt="Flyer preview"
+                    className="w-full h-48 object-contain bg-muted rounded-lg mb-2"
+                    width={400}
+                    height={192}
+                  />
+                )}
+                <div className="flex gap-2">
+                  <label
+                    className={`flex flex-1 items-center justify-center gap-2 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${imagePreview ? "h-11" : "h-48 flex-col"}`}
+                  >
+                    <Upload className={`text-muted-foreground ${imagePreview ? "h-4 w-4" : "h-8 w-8"}`} />
+                    <span className="text-sm text-muted-foreground">
+                      {imagePreview ? "Replace image" : "Click to upload image"}
+                    </span>
                     <input
+                      data-testid="input-event-image"
                       id="image"
                       type="file"
                       accept="image/*"
                       onChange={handleImageChange}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </label>
-                )}
+                  {imageFile && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11"
+                      onClick={() => {
+                        setImageFile(null);
+                        setUploadedObjectPath(null);
+                        setImagePreview(editingEvent?.imageUrl || null);
+                      }}
+                    >
+                      <X className="mr-1 h-4 w-4" /> Undo
+                    </Button>
+                  )}
+                </div>
                 {imageFile && (
                   <p className="text-xs text-muted-foreground mt-1">{imageFile.name}</p>
                 )}
@@ -677,14 +622,14 @@ export default function Admin() {
                 type="button"
                 variant="outline"
                 onClick={resetForm}
-                className="flex-1"
+                className="flex-1 min-h-11"
               >
                 Cancel
               </Button>
               <Button
                 data-testid="button-submit-event"
                 type="submit"
-                className="flex-1 bg-primary"
+                className="flex-1 min-h-11 bg-primary"
                 disabled={createMutation.isPending || updateMutation.isPending || isUploading}
               >
                 {(createMutation.isPending || updateMutation.isPending || isUploading) && (
